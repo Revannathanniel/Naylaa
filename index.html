@@ -40,6 +40,28 @@ blue=material(0x164eea,0x126bff,.9),cyan=material(0x42c5ff,0x168cff,.85),
 pale=material(0xf7e7ff,0xa875ff,.48),green=material(0x17633b,0x087d40,.25),
 gold=material(0xffc64a,0xff8a16,1.15),darkGold=material(0x9c5b12,0xff9b22,.8);
 
+// Label "Nayla" shared as lightweight textures; each flower gets its own tiny label.
+function makeNameTexture(color){
+ const c=document.createElement('canvas');c.width=512;c.height=160;
+ const g=c.getContext('2d');
+ g.clearRect(0,0,c.width,c.height);
+ g.font='900 italic 100px Georgia, serif';g.textAlign='center';g.textBaseline='middle';
+ g.shadowColor=color;g.shadowBlur=22;g.fillStyle=color;g.fillText('Nayla',256,82);
+ g.lineWidth=2;g.strokeStyle='rgba(255,255,255,.8)';g.strokeText('Nayla',256,82);
+ const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;
+}
+const nameTextures=[
+ makeNameTexture('#ffb4df'),
+ makeNameTexture('#8edbff'),
+ makeNameTexture('#e2a5ff')
+];
+const nameMaterials=nameTextures.map(map=>new THREE.SpriteMaterial({map,transparent:true,depthWrite:false,depthTest:false,blending:THREE.AdditiveBlending}));
+function addFlowerName(parent,variant=0){
+ const label=new THREE.Sprite(nameMaterials[variant%nameMaterials.length]);
+ label.scale.set(.92,.29,1);label.position.set(0,.15,.43);
+ parent.add(label);
+}
+
 function petalGeo(len=.8,w=.32){
  const g=new THREE.BufferGeometry(),v=[],ind=[];
  const rows=16,cols=10;
@@ -71,6 +93,8 @@ function makeFlower(parent,pos,scale=1,variant=0){
   const a=i*Math.PI/6,bead=new THREE.Mesh(new THREE.SphereGeometry(.018,7,6),i%3?darkGold:pale);
   bead.position.set(Math.cos(a)*.15,.15+Math.sin(a)*.15,.25);f.add(bead);
  }
+ // The name is attached to every miniature flower and follows its rotation.
+ addFlowerName(f,variant%2?1:0);
  return f;
 }
 function tube(parent,points,r,mat){
@@ -90,6 +114,8 @@ for(let i=0;i<6;i++){
  const tip=new THREE.Mesh(new THREE.SphereGeometry(.05,9,7),gold);tip.position.copy(end);flower.add(tip);
 }
 const center=new THREE.Mesh(new THREE.SphereGeometry(.15,18,14),gold);center.position.set(0,.18,.3);flower.add(center);
+// A matching "Nayla" inscription sits on the central bloom of the showcase flower.
+const mainName=new THREE.Sprite(nameMaterials[0]);mainName.scale.set(1.05,.33,1);mainName.position.set(0,.2,.62);flower.add(mainName);
 
 // One short curved stem and two leaves, all belonging to the single flower.
 tube(flower,[new THREE.Vector3(0,-.05,0),new THREE.Vector3(.05,-.65,-.05),new THREE.Vector3(0,-1.15,-.1)],.035,green);
